@@ -4,7 +4,7 @@ Tags: tables, comprehension, tooltip, education, learning
 Requires at least: 5.5
 Tested up to: 6.5
 Requires PHP: 7.2
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,9 @@ Choose Video (with timestamps) or Reading (without timestamps). In Reading mode,
 5. In your post, insert a **Custom HTML** block and paste.
 
 == Changelog ==
+
+= 1.1.1 =
+* Match tooltip bubble and arrow to the selected topic, with darker green for Personal Development.
 
 = 1.1.0 =
 * Add Reading mode with two-column Q&A input and timestamp-free output, retaining tooltip CSS and Video mode.
