@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: TBT Comprehension
- * Description: Generates timestamped comprehension tables for posts, with optional hover tooltips that reveal hint answers for selected questions.
- * Version:     1.0.0
+ * Description: Generates video and reading comprehension tables for posts, with optional hover tooltips that reveal hint answers for selected questions.
+ * Version:     1.1.0
  * Author:      TBT
  * License:     GPLv2 or later
  * Text Domain: tbt-comprehension
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TBT_COMP_VERSION', '1.0.0' );
+define( 'TBT_COMP_VERSION', '1.1.0' );
 define( 'TBT_COMP_URL', plugin_dir_url( __FILE__ ) );
 define( 'TBT_COMP_PATH', plugin_dir_path( __FILE__ ) );
 
@@ -90,7 +90,7 @@ function tbt_comp_register_hub_item( $items ) {
 	$items[] = array(
 		'slug'        => 'tbt-comprehension',
 		'title'       => 'TBT Comprehension',
-		'description' => 'Generate timestamped comprehension tables with optional hover-to-reveal hint answers.',
+		'description' => 'Generate video and reading comprehension tables with optional hover-to-reveal hint answers.',
 		'capability'  => 'edit_posts',
 	);
 	return $items;
@@ -105,10 +105,15 @@ function tbt_comp_render_admin_page() {
 	<div class="wrap tbt-comp">
 		<h1><?php esc_html_e( 'TBT Comprehension Table Generator', 'tbt-comprehension' ); ?></h1>
 		<p class="tbt-subtitle">
-			<?php esc_html_e( 'You can either (a) paste timestamped questions on the left, or (b) paste 3 columns straight from Excel on the right (timestamp, question, answer). Choose a topic, click Generate, then copy the HTML into a Custom HTML block in your post.', 'tbt-comprehension' ); ?>
+			<?php esc_html_e( 'Choose Video or Reading mode, then paste questions on the left or Q&A columns from Excel on the right. Choose a topic, click Generate, then copy the HTML into a Custom HTML block in your post.', 'tbt-comprehension' ); ?>
 		</p>
 
 		<div class="tbt-controls">
+			<label for="tbt-mode"><strong><?php esc_html_e( 'Lesson type:', 'tbt-comprehension' ); ?></strong></label>
+			<select id="tbt-mode">
+				<option value="video">Video (with timestamps)</option>
+				<option value="reading">Reading (without timestamps)</option>
+			</select>
 			<label for="tbt-topic"><strong><?php esc_html_e( 'Topic:', 'tbt-comprehension' ); ?></strong></label>
 			<select id="tbt-topic">
 				<option value="learn_english"><?php esc_html_e( 'LEARN ENGLISH', 'tbt-comprehension' ); ?></option>
@@ -181,11 +186,11 @@ function tbt_comp_render_admin_page() {
 		<details class="tbt-tips">
 			<summary><?php esc_html_e( 'Tips & formatting options', 'tbt-comprehension' ); ?></summary>
 			<ul>
-				<li><?php echo wp_kses_post( __( 'Each line of the <strong>Questions</strong> box must start with a timestamp like <code>0:18</code> or <code>12:05</code>, followed by a space, then the question.', 'tbt-comprehension' ) ); ?></li>
+				<li><?php echo wp_kses_post( __( 'In Video mode, each question starts with a timestamp like <code>0:18</code>. In Reading mode, enter one plain question per line.', 'tbt-comprehension' ) ); ?></li>
 				<li><?php echo wp_kses_post( __( 'For italicised foreign terms (e.g. <em>ikigai</em>, <em>prot&eacute;g&eacute;</em>), wrap them in asterisks <code>*ikigai*</code> or underscores <code>_ikigai_</code>.', 'tbt-comprehension' ) ); ?></li>
 				<li><?php echo wp_kses_post( __( 'Bullet colours: <strong>LEARN ENGLISH</strong> = #660000, <strong>GENERAL INTEREST</strong> = #663366, <strong>PERSONAL DEVELOPMENT</strong> = #006600.', 'tbt-comprehension' ) ); ?></li>
-				<li><?php echo wp_kses_post( __( 'The <strong>Hint Q&A</strong> box accepts 3 columns: timestamp, question, answer. Paste straight from Excel (tab-separated) or paste a CSV. The first row may be a header.', 'tbt-comprehension' ) ); ?></li>
-				<li><?php echo wp_kses_post( __( 'Hint rows are matched to question rows by timestamp (<code>0:13</code> and <code>00:13</code> are treated as the same). Matching rows get a hover-able <strong>?</strong> icon that reveals the answer.', 'tbt-comprehension' ) ); ?></li>
+				<li><?php echo wp_kses_post( __( 'The <strong>Hint Q&A</strong> box accepts 3 columns in Video mode (timestamp, question, answer) or 2 in Reading mode (question, answer). Paste straight from Excel (tab-separated) or paste a CSV. The first row may be a header.', 'tbt-comprehension' ) ); ?></li>
+				<li><?php echo wp_kses_post( __( 'Hint rows are matched to question rows by timestamp (<code>0:13</code> and <code>00:13</code> are treated as the same). In Reading mode hints match by question text. Matching rows get a hover-able <strong>?</strong> icon that reveals the answer.', 'tbt-comprehension' ) ); ?></li>
 				<li><?php echo wp_kses_post( __( 'The generated HTML is self-contained: it includes a small scoped <code>&lt;style&gt;</code> block for the tooltip so it works inside any Custom HTML block.', 'tbt-comprehension' ) ); ?></li>
 			</ul>
 		</details>

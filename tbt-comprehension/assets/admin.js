@@ -53,11 +53,12 @@
 		return parseInt(m[1], 10) + ':' + m[2];
 	}
 
-	function parseInput(raw) {
+	function parseInput(raw, reading) {
 		var lines = raw.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 0; });
 		var rows = [];
 		var re = /^(\d{1,3}:\d{2})\s+(.+)$/;
 		for (var i = 0; i < lines.length; i++) {
+			if (reading) { rows.push({ question: lines[i] }); continue; }
 			var m = lines[i].match(re);
 			if (m) rows.push({ time: m[1], question: m[2].trim() });
 		}
@@ -88,20 +89,21 @@
 		return out;
 	}
 
-	function parseQa(raw) {
+	function parseQa(raw, reading) {
 		var lines = raw.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
-		if (lines.length === 0) return { rows: [], map: {} };
+		if (lines.length === 0) return { rows: [], map: Object.create(null) };
 
 		// Skip a header row only if its first column is not a valid timestamp.
 		// (Checking for words like "question" in the line is too aggressive —
 		// real question text often contains the word "question".)
-		var firstCol = lines[0].split(/\t|,/)[0].trim();
-		if (!normalizeTime(firstCol)) {
+		var firstParts = lines[0].indexOf('\t') !== -1 ? lines[0].split('\t') : parseCsvLine(lines[0]);
+		var firstCol = firstParts[0].trim().toLowerCase();
+		if (reading ? (firstCol === 'question' && (firstParts[1] || '').trim().toLowerCase() === 'answer') : !normalizeTime(firstCol)) {
 			lines.shift();
 		}
 
 		var rows = [];
-		var map = {};
+		var map = Object.create(null);
 		for (var i = 0; i < lines.length; i++) {
 			var line = lines[i];
 			var parts, delim;
@@ -113,12 +115,13 @@
 				parts = parseCsvLine(line);
 			}
 			if (parts.length < 2) continue;
-			var key = normalizeTime(parts[0]);
+			var key = reading ? parts[0].trim() : normalizeTime(parts[0]);
 			if (!key) continue;
-			var question = (parts[1] || '').trim();
+			var question = (parts[reading ? 0 : 1] || '').trim();
 			// Rejoin any extra columns so an answer that contained the delimiter
 			// is preserved intact (e.g. a CSV answer with unquoted commas).
-			var answer = parts.length >= 3 ? parts.slice(2).join(delim).trim() : '';
+			var answerStart = reading ? 1 : 2;
+			var answer = parts.length > answerStart ? parts.slice(answerStart).join(delim).trim() : '';
 			rows.push({ time: key, question: question, answer: answer });
 			if (answer) map[key] = answer;
 		}
@@ -151,7 +154,7 @@
 		].join('');
 	}
 
-	function buildHtml(rows, qaMap, color) {
+	function buildHtml(rows, qaMap, color, reading) {
 		if (rows.length === 0) return { html: '', hintCount: 0 };
 
 		var hintCount = 0;
@@ -161,7 +164,7 @@
 			var questionHtml = applyInlineFormatting(row.question);
 			var wrapped = wrapQuestion(questionHtml);
 
-			var key = normalizeTime(row.time);
+			var key = reading ? row.question.trim() : normalizeTime(row.time);
 			var tooltip = '';
 			if (key && qaMap[key]) {
 				tooltip = buildTooltipHtml(qaMap[key]);
@@ -170,7 +173,7 @@
 
 			body += '<tr>\n';
 			body += '<td class="col-num"><span class="circle_pd" style="background-color: ' + color + ';">' + num + '</span></td>\n';
-			body += '<td class="col-time">' + escapeHtml(row.time) + '</td>\n';
+			if (!reading) body += '<td class="col-time">' + escapeHtml(row.time) + '</td>\n';
 			body += '<td class="col-q">' + wrapped + tooltip + '</td>\n';
 			body += '</tr>\n';
 		});
@@ -191,8 +194,9 @@
 	function generate() {
 		var raw = $('tbt-input').value;
 		var qaRaw = $('tbt-qa').value;
-		var rows = parseInput(raw);
-		var qa = parseQa(qaRaw);
+		var reading = $('tbt-mode').value === 'reading';
+		var rows = parseInput(raw, reading);
+		var qa = parseQa(qaRaw, reading);
 		var color = getSelectedColor();
 
 		// If the Questions box is empty but the Q&A box has data, use the Q&A
@@ -205,7 +209,7 @@
 		}
 
 		if (rows.length === 0) {
-			var msgEmpty = qaRaw.trim().length > 0
+			var msgEmpty = reading ? 'No valid rows found. Enter one question per line or paste 2 columns (question, answer).' : qaRaw.trim().length > 0
 				? 'No valid rows found. Paste 3 columns (timestamp, question, answer) — tabs from Excel or commas.'
 				: 'No valid lines found. Format must be: <code>0:18 Question text</code>';
 			$('tbt-preview').innerHTML = '<em style="color:#c0392b;">' + msgEmpty + '</em>';
@@ -214,7 +218,7 @@
 			return;
 		}
 
-		var result = buildHtml(rows, qa.map, color);
+		var result = buildHtml(rows, qa.map, color, reading);
 		$('tbt-preview').innerHTML = result.html;
 		$('tbt-html-output').textContent = result.html;
 
@@ -228,7 +232,7 @@
 		// Warn if hints were provided but none matched a question row.
 		var qaCount = Object.keys(qa.map).length;
 		if (sourceUsed === 'questions' && qaCount > 0 && result.hintCount === 0) {
-			setStatus(msg + ' — hint rows provided but none matched any timestamp', 'err');
+			setStatus(msg + ' — hint rows provided but none matched any ' + (reading ? 'question' : 'timestamp'), 'err');
 		} else {
 			setStatus(msg, 'ok');
 		}
@@ -269,7 +273,24 @@
 		}
 	}
 
+	function updateMode() {
+		var reading = $('tbt-mode').value === 'reading';
+		$('tbt-input').placeholder = reading ? 'What is genuine strength?\nWhy is flexibility important?' : '0:18 Is empathy a commonly known term?\n0:55 What is empathy?';
+		$('tbt-qa').placeholder = reading ? 'question\tanswer\nWhat is genuine strength?\tBeing calm and considerate.' : 'timestamp\tquestion\tanswer\n0:18\tIs empathy a commonly known term?\tNot really.';
+		$('tbt-input').parentNode.querySelector('.tbt-hint-text').textContent = reading ? '(optional; one question per line)' : '(optional; timestamp followed by question, one per line)';
+		$('tbt-qa').parentNode.querySelector('.tbt-hint-text').textContent = reading ? '(paste 2 columns: question | answer; tabs or CSV)' : '(paste 3 columns: timestamp | question | answer; tabs or CSV)';
+		$('tbt-preview').textContent = 'Preview will appear here.';
+		$('tbt-html-output').textContent = '';
+		setStatus('', '');
+	}
+
 	function loadExample() {
+		if ($('tbt-mode').value === 'reading') {
+			$('tbt-input').value = '';
+			$('tbt-qa').value = 'question\tanswer\nWhat is genuine strength?\tBeing calm and considerate.\nWhy is flexibility important?\tIt helps us adapt to change.';
+			generate();
+			return;
+		}
 		$('tbt-input').value =
 			'0:18 Is empathy a commonly known term?\n' +
 			'0:39 What are we going to look into in this video series?\n' +
@@ -284,6 +305,7 @@
 
 	document.addEventListener('DOMContentLoaded', function () {
 		updateSwatch();
+		$('tbt-mode').addEventListener('change', updateMode);
 		$('tbt-topic').addEventListener('change', function () { updateSwatch(); generate(); });
 		$('tbt-generate').addEventListener('click', generate);
 		$('tbt-copy').addEventListener('click', copyHtml);
