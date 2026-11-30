@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TBT Comprehension
  * Description: Generates video and reading comprehension tables for posts, with optional hover tooltips that reveal hint answers for selected questions.
- * Version:     1.1.0
+ * Version:     1.1.1
  * Author:      TBT
  * License:     GPLv2 or later
  * Text Domain: tbt-comprehension
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TBT_COMP_VERSION', '1.1.0' );
+define( 'TBT_COMP_VERSION', '1.1.1' );
 define( 'TBT_COMP_URL', plugin_dir_url( __FILE__ ) );
 define( 'TBT_COMP_PATH', plugin_dir_path( __FILE__ ) );
 
