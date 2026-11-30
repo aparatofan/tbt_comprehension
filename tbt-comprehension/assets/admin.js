@@ -13,8 +13,8 @@
 		'<style>',
 		'.tbt-tt-wrap{position:relative;display:inline-block;margin-left:6px;vertical-align:middle;line-height:1;}',
 		'.tbt-tt-wrap .tbt-tt-icon{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:#0856c9;color:#fff;font:bold 12px/18px Arial,sans-serif;text-align:center;cursor:help;user-select:none;}',
-		'.tbt-tt-wrap .tbt-tt-bubble{visibility:hidden;opacity:0;transition:opacity 120ms ease-in;position:absolute;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);min-width:220px;max-width:320px;background:#1f2d3d;color:#fff;padding:10px 12px;border-radius:6px;font:14px/1.45 Arial,sans-serif;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,0.18);}',
-		'.tbt-tt-wrap .tbt-tt-bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#1f2d3d;}',
+		'.tbt-tt-wrap .tbt-tt-bubble{visibility:hidden;opacity:0;transition:opacity 120ms ease-in;position:absolute;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);min-width:220px;max-width:320px;background:var(--tbt-tt-bg,#1f2d3d);color:#fff;padding:10px 12px;border-radius:6px;font:14px/1.45 Arial,sans-serif;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,0.18);}',
+		'.tbt-tt-wrap .tbt-tt-bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--tbt-tt-bg,#1f2d3d);}',
 		'.tbt-tt-wrap:hover .tbt-tt-bubble,.tbt-tt-wrap:focus-within .tbt-tt-bubble{visibility:visible;opacity:1;}',
 		'</style>'
 	].join('');
@@ -144,10 +144,11 @@
 		}).join('');
 	}
 
-	function buildTooltipHtml(answer) {
+	function buildTooltipHtml(answer, color) {
+		var background = color === TOPIC_COLORS.personal_development ? '#004D00' : color;
 		var safe = escapeHtml(answer);
 		return [
-			'<span class="tbt-tt-wrap" tabindex="0" aria-label="Hint">',
+			'<span class="tbt-tt-wrap" style="--tbt-tt-bg:' + background + ';" tabindex="0" aria-label="Hint">',
 			'<span class="tbt-tt-icon" aria-hidden="true">?</span>',
 			'<span class="tbt-tt-bubble" role="tooltip">', safe, '</span>',
 			'</span>'
@@ -167,7 +168,7 @@
 			var key = reading ? row.question.trim() : normalizeTime(row.time);
 			var tooltip = '';
 			if (key && qaMap[key]) {
-				tooltip = buildTooltipHtml(qaMap[key]);
+				tooltip = buildTooltipHtml(qaMap[key], color);
 				hintCount++;
 			}
 
